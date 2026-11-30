@@ -3,8 +3,10 @@ import Layout from '../../layouts/Layout.astro';
 import runesJson from '../../data/runes.json';
 import type { RuneData } from '../../data/schema';
 
+export const prerender = true;
+
 export function getStaticPaths() {
-  const runes = runesJson as RuneData[];
+  const runes: RuneData[] = runesJson;
 
   return runes.map((rune) => ({
     params: { id: rune.id },

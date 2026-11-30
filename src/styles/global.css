@@ -162,6 +162,10 @@ a:focus-visible {
   font-size: clamp(0.66rem, 3.5vw, 0.9rem);
 }
 
+.page-shell:has(:is(.catalog, .catalog-admin)) .footer-blessing {
+  white-space: normal;
+}
+
 .footer-credits {
   color: rgba(234, 220, 184, 0.45);
   font-size: 0.72rem;

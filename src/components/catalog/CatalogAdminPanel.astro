@@ -1,0 +1,106 @@
+---
+import type { CatalogData } from '../../lib/catalog/types.ts';
+
+interface Props {
+  catalog: CatalogData;
+}
+const { catalog } = Astro.props;
+---
+
+<div data-admin-panel data-catalog={JSON.stringify(catalog)}>
+  <div class="admin-tabs" role="tablist" aria-label="目錄管理" data-admin-tabs>
+    <button type="button" id="products-tab" role="tab" aria-controls="products-panel" aria-selected="true">商品上傳與管理</button>
+    <button type="button" id="categories-tab" role="tab" aria-controls="categories-panel" aria-selected="false" tabindex="-1">分類書籤設定</button>
+  </div>
+
+  <section id="products-panel" role="tabpanel" aria-labelledby="products-tab">
+    <form class="admin-card" method="post" data-product-form novalidate>
+      <h2 data-product-form-heading>新增商品</h2>
+      <fieldset>
+        <div class="admin-fields">
+          <label for="product-title">商品標題（必填）</label>
+          <input id="product-title" name="title" required maxlength="60" />
+          <label for="product-category">分類（必填）</label>
+          <select id="product-category" name="category_id" required>
+            <option value="">請選擇分類</option>
+            {catalog.categories.map((category) => <option value={category.id}>{category.name}</option>)}
+          </select>
+          <p data-no-categories hidden={catalog.categories.length > 0}>先到「分類書籤設定」新增分類，再建立商品。</p>
+          <label for="product-description">商品說明</label>
+          <textarea id="product-description" name="description" rows="3" maxlength="500"></textarea>
+          <label for="product-order">排序</label>
+          <input id="product-order" name="sort_order" type="number" value="0" step="1" inputmode="numeric" required />
+          <label class="check-field" for="product-active">
+            <input id="product-active" name="is_active" type="checkbox" />
+            上架商品
+          </label>
+        </div>
+        <div class="admin-image">
+          <p id="image-label">商品圖片（必填）</p>
+          <div class="button-row" role="group" aria-labelledby="image-label" aria-describedby="image-error">
+            <button type="button" data-image-choose="library">相簿選圖</button>
+            <button type="button" data-image-choose="camera">拍照</button>
+            <button type="button" data-image-revert hidden>保留原圖</button>
+            <input type="file" accept="image/*" data-image-file="library" hidden />
+            <input type="file" accept="image/*" capture="environment" data-image-file="camera" hidden />
+          </div>
+          <figure data-image-figure hidden>
+            <img alt="商品圖片預覽" data-image-preview width="240" height="180" />
+            <figcaption data-image-caption></figcaption>
+          </figure>
+          <p id="image-error" class="form-error" role="alert" data-image-error></p>
+        </div>
+        <p class="form-error" role="alert" data-product-error></p>
+        <div class="button-row">
+          <button class="primary" type="submit" data-product-submit>新增商品</button>
+          <button type="button" data-product-reset hidden>取消編輯</button>
+        </div>
+      </fieldset>
+    </form>
+    <div class="admin-card">
+      <h2 data-products-heading tabindex="-1">商品清單</h2>
+      <p data-products-empty hidden>還沒有商品。</p>
+      <ul class="admin-list" data-products-list></ul>
+    </div>
+  </section>
+
+  <section id="categories-panel" role="tabpanel" aria-labelledby="categories-tab" hidden>
+    <form class="admin-card" method="post" data-category-form novalidate>
+      <h2 data-category-form-heading>新增分類</h2>
+      <fieldset>
+        <div class="admin-fields">
+          <label for="category-name">分類名稱（必填）</label>
+          <input id="category-name" name="name" required maxlength="30" />
+          <label for="category-order">排序</label>
+          <input id="category-order" name="sort_order" type="number" value="0" step="1" inputmode="numeric" required />
+        </div>
+        <p class="form-error" role="alert" data-category-error></p>
+        <div class="button-row">
+          <button class="primary" type="submit" data-category-submit>新增分類</button>
+          <button type="button" data-category-reset hidden>取消編輯</button>
+        </div>
+      </fieldset>
+    </form>
+    <div class="admin-card">
+      <h2 data-categories-heading tabindex="-1">分類清單</h2>
+      <p data-categories-empty hidden>還沒有分類。</p>
+      <ul class="admin-list" data-categories-list></ul>
+    </div>
+  </section>
+
+  <dialog class="admin-dialog" aria-labelledby="delete-heading" aria-describedby="delete-details" data-delete-dialog>
+    <h2 id="delete-heading">確認刪除</h2>
+    <p id="delete-details" data-delete-details></p>
+    <p class="form-error" role="alert" data-delete-error></p>
+    <div class="button-row">
+      <form method="dialog"><button type="submit" autofocus data-delete-cancel>取消</button></form>
+      <button class="danger" type="button" data-delete-confirm>確認刪除</button>
+    </div>
+  </dialog>
+</div>
+
+<script>
+  import { mountCatalogAdmin } from '../../scripts/catalog-admin';
+  const root = document.querySelector<HTMLElement>('[data-admin-panel]');
+  if (root) mountCatalogAdmin(root);
+</script>

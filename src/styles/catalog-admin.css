@@ -1,0 +1,144 @@
+.catalog-admin {
+  width: min(100%, 720px);
+  margin-inline: auto;
+}
+
+.catalog-admin [hidden] { display: none !important; }
+
+.catalog-admin .admin-heading,
+.catalog-admin .admin-tabs,
+.catalog-admin .button-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.catalog-admin .admin-heading {
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 18px;
+  color: #f4e2bb;
+}
+
+.catalog-admin h1 { margin: 0; font-size: clamp(1.45rem, 5vw, 2.3rem); }
+.catalog-admin h2 { margin: 0 0 14px; font-size: 1.2rem; overflow-wrap: anywhere; }
+.catalog-admin .admin-tabs { margin-bottom: 12px; }
+
+.catalog-admin .admin-card,
+.catalog-admin .admin-dialog {
+  min-width: 0;
+  padding: clamp(14px, 4vw, 24px);
+  background: var(--parchment-texture), var(--color-parchment-vignette);
+  background-color: var(--color-parchment-base);
+  color: var(--color-text-primary);
+  border: var(--parchment-border);
+  border-radius: 6px;
+  box-shadow: var(--parchment-shadow);
+}
+
+.catalog-admin .admin-card { margin-bottom: 16px; }
+.catalog-admin .login-form { max-width: 420px; }
+.catalog-admin label { font-weight: 700; }
+
+.catalog-admin button,
+.catalog-admin input,
+.catalog-admin select,
+.catalog-admin textarea {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #795437;
+  border-radius: 4px;
+  background-color: #fff7e7;
+  color: #3d2b1f;
+  font: inherit;
+  font-size: 1rem;
+}
+
+.catalog-admin button {
+  min-width: 44px;
+  background-color: #ead7aa;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.catalog-admin button:hover:not(:disabled) { background-color: #f5e5c2; }
+.catalog-admin button:disabled { opacity: .6; cursor: default; }
+.catalog-admin button.primary,
+.catalog-admin button[aria-selected='true'],
+.catalog-admin button.danger {
+  background-color: #773025;
+  border-color: #632116;
+  color: #fff4df;
+}
+
+.catalog-admin :is(button.primary, button[aria-selected='true'], button.danger):hover:not(:disabled) {
+  background-color: #5d2219;
+}
+
+.catalog-admin :is(button, input, select, textarea, h2):focus-visible {
+  outline: 3px solid #632116;
+  outline-offset: 3px;
+}
+
+.catalog-admin :is(.admin-heading, .admin-tabs) button:focus-visible {
+  outline-color: #f3d58b;
+}
+
+.catalog-admin fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.catalog-admin .admin-fields { display: grid; gap: 9px; }
+.catalog-admin .admin-fields input:not([type='checkbox']),
+.catalog-admin .admin-fields textarea,
+.catalog-admin .admin-fields select,
+.catalog-admin .password-field input {
+  width: 100%;
+  min-width: 0;
+}
+
+.catalog-admin .admin-fields textarea { resize: vertical; }
+.catalog-admin .check-field { display: flex; gap: 8px; align-items: center; min-height: 44px; width: fit-content; }
+.catalog-admin .check-field input { min-width: 44px; margin: 0; accent-color: #773025; }
+.catalog-admin .password-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 8px; }
+.catalog-admin .password-field button { display: grid; place-items: center; padding: 0; }
+.catalog-admin .password-slash { display: none; }
+.catalog-admin [aria-pressed='true'] .password-slash { display: inline; }
+.catalog-admin .admin-image { margin-bottom: 12px; }
+.catalog-admin .admin-image p { margin-block: 12px 8px; }
+.catalog-admin .admin-image > p:first-child { font-weight: 700; }
+.catalog-admin .admin-image figure { margin: 12px 0; }
+.catalog-admin .admin-image img {
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  border: 1px solid #9b7952;
+  border-radius: 4px;
+  background-color: #e2d2aa;
+}
+.catalog-admin .admin-image figcaption { margin-top: 6px; }
+.catalog-admin .admin-list { list-style: none; margin: 0; padding: 0; }
+.catalog-admin .admin-list li { display: grid; gap: 8px; padding: 12px 0; border-top: 1px solid #9b7952; }
+.catalog-admin .admin-list h3, .catalog-admin .admin-list p { margin: 0; overflow-wrap: anywhere; }
+.catalog-admin .admin-list p { color: #654a34; }
+.catalog-admin .form-error { color: #7d1d15; font-weight: 700; margin-block: 8px; }
+.catalog-admin .form-error:empty { margin: 0; }
+.catalog-admin .login-form .primary { margin-top: 12px; }
+.catalog-admin .admin-dialog { width: min(420px, calc(100% - 32px)); }
+.catalog-admin .admin-dialog::backdrop { background: #160d09ba; }
+.catalog-admin .admin-dialog p { overflow-wrap: anywhere; }
+
+.catalog-admin .admin-toast:not(:empty) {
+  position: fixed;
+  z-index: 10;
+  inset: auto 16px max(12px, env(safe-area-inset-bottom));
+  width: fit-content;
+  max-width: calc(100% - 32px);
+  margin-inline: auto;
+  padding: 10px 14px;
+  background-color: #352216;
+  color: #fff4df;
+  border: 1px solid #b89551;
+  border-radius: 5px;
+  box-shadow: 0 4px 14px #1b100b60;
+}

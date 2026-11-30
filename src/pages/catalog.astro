@@ -1,0 +1,167 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ProductCard from '../components/catalog/ProductCard.astro';
+import type { CatalogRepository } from '../lib/catalog/repository.ts';
+import { workerCatalog } from '../lib/catalog/worker.ts';
+
+interface Props extends Record<string, never> {}
+
+let catalog: Awaited<ReturnType<CatalogRepository['listPublicCatalog']>> | undefined;
+try {
+  catalog = await workerCatalog().listPublicCatalog();
+} catch (error) {
+  console.error('Public catalog could not be loaded:', error);
+  Astro.response.status = 503;
+  Astro.response.headers.set('Cache-Control', 'no-store');
+}
+
+const selected = catalog?.categories.find((category) => category.slug === Astro.url.searchParams.get('cat'))
+  ?? catalog?.categories[0];
+---
+
+<Layout title="商品目錄｜吉祥物工作室" description="翻閱吉祥物工作室的商品手札。" hideSiteHeader>
+  <div class="catalog">
+    <a class="back-link" href="/">回到首頁</a>
+    <div class="ledger">
+      <header class="book-heading">
+        <h1>商品目錄</h1>
+      </header>
+      {catalog && selected ? (
+        <div class="spread">
+          <div class="bookmarks" role="tablist" aria-label="商品分類" data-catalog-tabs>
+            {catalog.categories.map((category) => (
+              <a
+                class="bookmark"
+                id={'bookmark-' + category.id}
+                role="tab"
+                href={'?cat=' + encodeURIComponent(category.slug)}
+                data-slug={category.slug}
+                aria-selected={category.id === selected.id ? 'true' : 'false'}
+                aria-controls={'collection-' + category.id}
+                tabindex={category.id === selected.id ? 0 : -1}
+              >{category.name}</a>
+            ))}
+          </div>
+          <div class="collections">
+            {catalog.categories.map((category) => (
+              <section
+                class="collection"
+                id={'collection-' + category.id}
+                role="tabpanel"
+                aria-labelledby={'bookmark-' + category.id}
+                tabindex="0"
+                hidden={category.id !== selected.id}
+              >
+                <h2>{category.name}</h2>
+                <div class="products">
+                  {catalog.products.filter((product) => product.category_id === category.id).map((product) => (
+                    <ProductCard product={product} />
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <p class="catalog-empty">
+          {catalog ? '目前沒有上架的商品，歡迎過些時候再來看看。' : '暫時無法載入商品目錄，請稍後再試。'}
+        </p>
+      )}
+    </div>
+  </div>
+</Layout>
+
+<script>
+  import { connectTabs } from '../scripts/catalog-tabs';
+
+  const list = document.querySelector<HTMLElement>('[data-catalog-tabs]');
+  if (list) {
+    const wide = matchMedia('(min-width: 768px)');
+    const syncOrientation = () => list.setAttribute('aria-orientation', wide.matches ? 'vertical' : 'horizontal');
+    syncOrientation();
+    wide.addEventListener('change', syncOrientation);
+
+    const { tabs, select } = connectTabs(list, {
+      onSelect(tab) {
+        const slug = tab.dataset.slug;
+        if (!slug) return;
+        const url = new URL(location.href);
+        if (url.searchParams.get('cat') === slug) return;
+        url.searchParams.set('cat', slug);
+        history.pushState(history.state, '', url);
+      },
+    });
+
+    window.addEventListener('popstate', () => {
+      const slug = new URLSearchParams(location.search).get('cat');
+      const tab = tabs.find((candidate) => candidate.dataset.slug === slug) ?? tabs[0];
+      if (tab) select(tab);
+    });
+  }
+</script>
+
+<style>
+  .catalog { width: min(100%, 1120px); margin-inline: auto; }
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-bottom: 10px;
+    color: #f4e2bb;
+    text-underline-offset: 4px;
+  }
+  .ledger {
+    min-height: 360px;
+    padding: clamp(16px, 4vw, 42px);
+    background: var(--parchment-texture), var(--color-parchment-vignette);
+    background-color: var(--color-parchment-base);
+    border: var(--parchment-border);
+    border-radius: 6px 12px 12px 6px;
+    box-shadow: var(--parchment-shadow);
+  }
+  .book-heading { margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid #9b7952; }
+  h1 { margin: 0; color: var(--color-wax-seal); font-size: clamp(1.9rem, 6vw, 3rem); letter-spacing: .09em; }
+  h2 { margin: 0 0 14px; overflow-wrap: anywhere; }
+  .bookmarks { display: flex; flex-wrap: wrap; gap: 8px; }
+  .bookmark {
+    display: grid;
+    place-items: center start;
+    min-width: 44px;
+    max-width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid #8a6344;
+    border-radius: 3px 8px 5px 2px;
+    background: #e5cd9e;
+    color: #3d2b1f;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+    text-decoration: none;
+    transition: background-color 160ms, box-shadow 160ms;
+  }
+  .bookmark:hover { background-color: #f0ddb2; }
+  .bookmark[aria-selected="true"] {
+    background: #843225;
+    border-color: #582017;
+    color: #fff4df;
+    box-shadow: 2px 3px 0 #58201740;
+  }
+  .bookmark:focus-visible, .collection:focus-visible { outline: 3px solid #632116; outline-offset: 3px; }
+  .collections { min-width: 0; margin-top: 18px; }
+  .collection[hidden] { display: none; }
+  .products { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); }
+  .catalog-empty { max-width: 36ch; line-height: 1.8; }
+
+  @media (min-width: 768px) {
+    .catalog { padding-inline-end: 20px; }
+    .spread { display: grid; grid-template-columns: minmax(0, 1fr) clamp(113px, 18vw, 170px); column-gap: 22px; }
+    .bookmarks { grid-column: 2; grid-row: 1; flex-direction: column; align-self: start; margin-inline-end: -49px; }
+    .bookmark { border-radius: 0 8px 8px 0; padding-inline-start: 16px; }
+    .bookmark[aria-selected="true"] { margin-inline-end: -8px; }
+    .collections { grid-column: 1; grid-row: 1; margin-top: 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bookmark { transition: none; }
+  }
+</style>

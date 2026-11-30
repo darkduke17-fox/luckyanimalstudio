@@ -1,0 +1,13 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "www",
+  "main": "@astrojs/cloudflare/entrypoints/server",
+  "compatibility_date": "2026-10-12",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "secrets": { "required": ["ADMIN_PASSWORD", "SESSION_SECRET"] },
+  "secrets": { "required": ["ADMIN_PASSWORD", "SESSION_SECRET"] },
+  "r2_buckets": [
+    { "binding": "CATALOG_BUCKET", "bucket_name": "luckyanimal-catalog" }
+  ]
+}

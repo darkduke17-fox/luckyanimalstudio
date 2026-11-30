@@ -1,0 +1,106 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import CatalogAdminPanel from '../../components/catalog/CatalogAdminPanel.astro';
+import { isCatalogAdmin, workerCatalog } from '../../lib/catalog/worker.ts';
+import type { CatalogData } from '../../lib/catalog/types.ts';
+import '../../styles/catalog-admin.css';
+
+interface Props extends Record<string, never> {}
+
+Astro.response.headers.set('Cache-Control', 'no-store');
+Astro.response.headers.set('X-Robots-Tag', 'noindex');
+
+const signedIn = await isCatalogAdmin(Astro.request);
+let catalog: CatalogData | undefined;
+if (signedIn) {
+  try {
+    catalog = await workerCatalog().getCatalog();
+  } catch (error) {
+    console.error('Catalog admin could not load the catalog:', error);
+    Astro.response.status = 503;
+  }
+}
+---
+
+<Layout title="商品目錄管理｜吉祥物工作室" hideSiteHeader>
+  <div class="catalog-admin">
+    <header class="admin-heading">
+      <h1>商品目錄管理</h1>
+      {signedIn && <button type="button" data-admin-logout>登出</button>}
+    </header>
+    <noscript><p class="admin-card">請啟用 JavaScript 以使用商品目錄管理。</p></noscript>
+    {signedIn ? (
+      catalog ? <CatalogAdminPanel catalog={catalog} /> : <p class="admin-card" role="alert">暫時無法讀取目錄，請稍後重新整理。</p>
+    ) : (
+      <form class="admin-card login-form" method="post" action="/api/admin/login" data-admin-login>
+        <label for="admin-password">管理密碼</label>
+        <div class="password-field">
+          <input id="admin-password" name="password" type="password" required autocomplete="current-password" aria-describedby="login-error" />
+          <button type="button" data-password-visibility aria-label="顯示密碼" aria-pressed="false" aria-controls="admin-password">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z" />
+              <circle cx="12" cy="12" r="2.5" />
+              <path class="password-slash" d="m4 4 16 16" />
+            </svg>
+          </button>
+        </div>
+        <p id="login-error" class="form-error" role="alert" data-login-error></p>
+        <button class="primary" type="submit">登入</button>
+      </form>
+    )}
+    <p class="admin-toast" role="status" aria-live="polite" data-admin-toast></p>
+  </div>
+</Layout>
+
+<script>
+  import { adminRequest, describeAdminError } from '../../scripts/catalog-admin-http';
+
+  const password = document.querySelector<HTMLInputElement>('#admin-password');
+  const visibility = document.querySelector<HTMLButtonElement>('[data-password-visibility]');
+  if (password && visibility) {
+    visibility.addEventListener('click', () => {
+      const show = password.type === 'password';
+      password.type = show ? 'text' : 'password';
+      visibility.setAttribute('aria-pressed', String(show));
+    });
+  }
+
+  const login = document.querySelector<HTMLFormElement>('[data-admin-login]');
+  const error = document.querySelector<HTMLElement>('[data-login-error]');
+  const submit = login?.querySelector<HTMLButtonElement>('button[type="submit"]');
+  if (login && password && error && submit) {
+    login.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (submit.disabled) return;
+      submit.disabled = true;
+      error.textContent = '';
+      password.removeAttribute('aria-invalid');
+      try {
+        await adminRequest('login', 'POST', { password: password.value });
+        location.reload();
+      } catch (cause) {
+        error.textContent = describeAdminError(cause, false);
+        password.setAttribute('aria-invalid', 'true');
+        password.focus();
+      } finally {
+        submit.disabled = false;
+      }
+    });
+  }
+
+  const logout = document.querySelector<HTMLButtonElement>('[data-admin-logout]');
+  const toast = document.querySelector<HTMLElement>('[data-admin-toast]');
+  if (logout && toast) {
+    logout.addEventListener('click', async () => {
+      logout.disabled = true;
+      try {
+        await adminRequest('logout', 'POST');
+        location.reload();
+      } catch (cause) {
+        toast.textContent = describeAdminError(cause);
+        window.setTimeout(() => { toast.textContent = ''; }, 4000);
+        logout.disabled = false;
+      }
+    });
+  }
+</script>

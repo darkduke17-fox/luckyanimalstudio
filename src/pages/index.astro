@@ -5,7 +5,18 @@ import ImageLinkCard from '../components/ImageLinkCard.astro';
 import cardsJson from '../data/cards.json';
 import type { ImageLinkCardData } from '../data/schema';
 
-const sortedCards = [...(cardsJson as ImageLinkCardData[])].sort((a, b) => a.order - b.order);
+export const prerender = true;
+interface Props extends Record<string, never> {}
+
+const sortedCards = cardsJson.flatMap((card): ImageLinkCardData[] => {
+  const { type, size, section, content } = card;
+  const { iconName } = content;
+  if (type !== 'image-link' || (size !== 'full' && size !== 'half')) return [];
+  if (section !== undefined && section !== 'services' && section !== 'messaging') return [];
+  if (iconName !== undefined && iconName !== 'instagram' && iconName !== 'facebook'
+    && iconName !== 'line' && iconName !== 'lantern') return [];
+  return [{ ...card, type, size, section, content: { ...content, iconName } }];
+}).sort((a, b) => a.order - b.order);
 const servicesCards = sortedCards.filter((card) => card.section === 'services');
 const messagingCards = sortedCards.filter((card) => card.section !== 'services');
 ---

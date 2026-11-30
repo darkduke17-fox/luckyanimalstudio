@@ -3,7 +3,10 @@ import Layout from '../../layouts/Layout.astro';
 import runesJson from '../../data/runes.json';
 import type { RuneData } from '../../data/schema';
 
-const runes = runesJson as RuneData[];
+export const prerender = true;
+interface Props extends Record<string, never> {}
+
+const runes: RuneData[] = runesJson;
 ---
 
 <Layout title="盧恩符文索引｜吉祥物工作室" description="瀏覽二十四枚古弗薩克盧恩與空白符文，探索每一枚符文的象徵。">

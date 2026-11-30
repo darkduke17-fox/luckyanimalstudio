@@ -1,0 +1,44 @@
+---
+import { mediaUrl } from '../../lib/catalog/media-store.ts';
+import type { Product } from '../../lib/catalog/types.ts';
+
+interface Props {
+  product: Pick<Product, 'title' | 'description' | 'image_key'>;
+}
+
+const { product } = Astro.props;
+---
+
+<article class="product-card">
+  <img src={mediaUrl(product.image_key)} alt={product.title} width="640" height="480" loading="lazy" decoding="async" />
+  <div class="product-note">
+    <h3>{product.title}</h3>
+    {product.description && <p>{product.description}</p>}
+    <slot name="actions" />
+  </div>
+</article>
+
+<style>
+  .product-card {
+    min-width: 0;
+    padding: 10px;
+    background: #f9f0da;
+    border: 1px solid #9b7952;
+    border-radius: 3px;
+    box-shadow: 2px 4px 0 #68503726;
+  }
+
+  img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border: 1px solid #9b7952;
+    background-color: #e2d2aa;
+  }
+
+  .product-note { padding: 6px 4px; }
+  h3 { margin: 6px 0 0; font-size: 1.13rem; }
+  p { margin: 6px 0 0; line-height: 1.7; white-space: pre-wrap; }
+  h3, p { overflow-wrap: anywhere; }
+</style>

@@ -9,6 +9,9 @@ import DepartmentTeam from '../../components/departments/DepartmentTeam.astro';
 import DepartmentCta from '../../components/departments/DepartmentCta.astro';
 import DepartmentConsultationGuide from '../../components/departments/DepartmentConsultationGuide.astro';
 import { departments } from '../../data/departments';
+
+export const prerender = true;
+interface Props extends Record<string, never> {}
 ---
 
 <Layout
@@ -192,7 +195,7 @@ import { departments } from '../../data/departments';
       const navigationTop = nav instanceof HTMLElement
         ? nav.getBoundingClientRect().top + window.scrollY
         : 0;
-      let activeId = null;
+      let activeId: string | null = null;
 
       const getHashId = () => {
         const id = window.location.hash.slice(1);
@@ -201,14 +204,14 @@ import { departments } from '../../data/departments';
         return validDepartmentIds.includes(id) ? id : null;
       };
 
-      const setRovingTabindex = (focusId) => {
+      const setRovingTabindex = (focusId: string | null) => {
         tabs.forEach((tab, index) => {
           const id = tab instanceof HTMLElement ? tab.dataset.departmentId : '';
           tab.setAttribute('tabindex', id === focusId || (!focusId && index === 0) ? '0' : '-1');
         });
       };
 
-      const showDepartment = (nextId, source = 'history') => {
+      const showDepartment = (nextId: string | null, source: 'history' | 'click' = 'history') => {
         const previousId = activeId;
         activeId = nextId;
 
