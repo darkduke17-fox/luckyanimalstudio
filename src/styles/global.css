@@ -999,10 +999,21 @@ a:focus-visible {
   display: none; /* 隱藏半版小卡的遮罩 */
 }
 
-/* 盧恩卡片字體加大 */
-#link-card-runes .image-link-title {
+/* 全寬服務卡片標題 */
+#link-card-runes .image-link-title,
+#link-card-catalog .image-link-title {
   font-size: clamp(1.4rem, 6.2vw, 1.95rem);
   letter-spacing: 0.08em;
+}
+
+#link-card-catalog .image-link-title {
+  margin-inline-start: auto;
+  text-align: end;
+}
+
+#link-card-runes .image-link-title > [aria-hidden="true"],
+#link-card-catalog .image-link-title > [aria-hidden="true"] {
+  display: none;
 }
 
 /* 頁尾 Designed Credits 樣式 */

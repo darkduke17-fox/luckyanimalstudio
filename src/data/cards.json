@@ -59,5 +59,18 @@
       "linkUrl": "/runes",
       "showRibbon": false
     }
+  },
+  {
+    "id": "link-card-catalog",
+    "type": "image-link",
+    "size": "full",
+    "order": 6,
+    "section": "services",
+    "content": {
+      "title": "產品目錄",
+      "imageUrl": "/images/catalog.jpg",
+      "linkUrl": "/catalog",
+      "showRibbon": false
+    }
   }
 ]
