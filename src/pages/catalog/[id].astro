@@ -2,6 +2,7 @@
 import Layout from '../../layouts/Layout.astro';
 import { mediaUrl } from '../../lib/catalog/media-store.ts';
 import type { CatalogRepository } from '../../lib/catalog/repository.ts';
+import { catalogBackHref } from '../../lib/catalog/tab-query.ts';
 import { workerCatalog } from '../../lib/catalog/worker.ts';
 
 interface Props extends Record<string, never> {}
@@ -14,10 +15,7 @@ try {
 }
 
 const product = catalog?.products.find((entry) => entry.id === Astro.params.id);
-const requestedSlug = Astro.url.searchParams.get('cat');
-const category = catalog?.categories.find(({ slug }) => slug === requestedSlug)
-  ?? catalog?.categories.find(({ id }) => id === product?.category_id);
-const backHref = category ? '/catalog?cat=' + encodeURIComponent(category.slug) : '/catalog';
+const backHref = catalogBackHref(catalog?.categories ?? [], Astro.url.searchParams.get('cat'), product?.category_id);
 const image = product && mediaUrl(product.image_key);
 const heading = product?.title ?? (catalog ? '找不到此商品' : '暫時無法載入商品');
 

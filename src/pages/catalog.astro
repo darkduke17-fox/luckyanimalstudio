@@ -2,6 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import ProductCard from '../components/catalog/ProductCard.astro';
 import type { CatalogRepository } from '../lib/catalog/repository.ts';
+import { ALL_TAB_PARAM, resolveCatalogTabParam, toCategoryTabParam } from '../lib/catalog/tab-query.ts';
 import { workerCatalog } from '../lib/catalog/worker.ts';
 
 interface Props extends Record<string, never> {}
@@ -15,8 +16,16 @@ try {
   Astro.response.headers.set('Cache-Control', 'no-store');
 }
 
-const selected = catalog?.categories.find((category) => category.slug === Astro.url.searchParams.get('cat'))
-  ?? catalog?.categories[0];
+const tabs = catalog?.products.length ? [
+  { id: '__all', name: '全部', tabParam: ALL_TAB_PARAM, products: catalog.products },
+  ...catalog.categories.map(({ id, name, slug }) => ({
+    id,
+    name,
+    tabParam: toCategoryTabParam(slug),
+    products: catalog.products.filter(({ category_id }) => category_id === id),
+  })),
+] : [];
+const selected = resolveCatalogTabParam(catalog?.categories ?? [], Astro.url.searchParams.get('cat'));
 ---
 
 <Layout title="商品目錄｜吉祥物工作室" description="翻閱吉祥物工作室的商品手札。" hideSiteHeader>
@@ -26,36 +35,36 @@ const selected = catalog?.categories.find((category) => category.slug === Astro.
       <header class="book-heading">
         <h1>商品目錄</h1>
       </header>
-      {catalog && selected ? (
+      {tabs.length > 0 ? (
         <div class="spread">
           <div class="bookmarks" role="tablist" aria-label="商品分類" data-catalog-tabs>
-            {catalog.categories.map((category) => (
+            {tabs.map((tab) => (
               <a
                 class="bookmark"
-                id={'bookmark-' + category.id}
+                id={'bookmark-' + tab.id}
                 role="tab"
-                href={'?cat=' + encodeURIComponent(category.slug)}
-                data-slug={category.slug}
-                aria-selected={category.id === selected.id ? 'true' : 'false'}
-                aria-controls={'collection-' + category.id}
-                tabindex={category.id === selected.id ? 0 : -1}
-              >{category.name}</a>
+                href={'?cat=' + encodeURIComponent(tab.tabParam)}
+                data-slug={tab.tabParam}
+                aria-selected={tab.tabParam === selected ? 'true' : 'false'}
+                aria-controls={'collection-' + tab.id}
+                tabindex={tab.tabParam === selected ? 0 : -1}
+              >{tab.name}</a>
             ))}
           </div>
           <div class="collections">
-            {catalog.categories.map((category) => (
+            {tabs.map((tab) => (
               <section
                 class="collection"
-                id={'collection-' + category.id}
+                id={'collection-' + tab.id}
                 role="tabpanel"
-                aria-labelledby={'bookmark-' + category.id}
+                aria-labelledby={'bookmark-' + tab.id}
                 tabindex="0"
-                hidden={category.id !== selected.id}
+                hidden={tab.tabParam !== selected}
               >
-                <h2>{category.name}</h2>
+                <h2>{tab.name}</h2>
                 <div class="products">
-                  {catalog.products.filter((product) => product.category_id === category.id).map((product) => (
-                    <ProductCard product={product} categorySlug={category.slug} />
+                  {tab.products.map((product) => (
+                    <ProductCard product={product} categorySlug={tab.tabParam} />
                   ))}
                 </div>
               </section>
