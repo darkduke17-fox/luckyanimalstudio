@@ -3,30 +3,35 @@ import { mediaUrl } from '../../lib/catalog/media-store.ts';
 import type { Product } from '../../lib/catalog/types.ts';
 
 interface Props {
-  product: Pick<Product, 'title' | 'description' | 'image_key'>;
+  product: Pick<Product, 'id' | 'title' | 'image_key'>;
+  categorySlug?: string;
 }
 
-const { product } = Astro.props;
+const { product, categorySlug } = Astro.props;
+const categoryQuery = categorySlug ? '?cat=' + encodeURIComponent(categorySlug) : '';
+const detailHref = '/catalog/' + encodeURIComponent(product.id) + categoryQuery;
 ---
 
-<article class="product-card">
-  <img src={mediaUrl(product.image_key)} alt={product.title} width="640" height="480" loading="lazy" decoding="async" />
-  <div class="product-note">
-    <h3>{product.title}</h3>
-    {product.description && <p>{product.description}</p>}
-    <slot name="actions" />
-  </div>
-</article>
+<a class="product-card" href={detailHref}>
+  <img src={mediaUrl(product.image_key)} alt="" width="640" height="480" loading="lazy" decoding="async" />
+  <h3>{product.title}</h3>
+</a>
 
 <style>
   .product-card {
+    display: block;
     min-width: 0;
-    padding: 10px;
+    min-height: 44px;
+    padding: clamp(6px, 2vw, 10px);
     background: #f9f0da;
     border: 1px solid #9b7952;
     border-radius: 3px;
     box-shadow: 2px 4px 0 #68503726;
+    text-decoration: none;
   }
+
+  .product-card:hover h3 { text-decoration: underline; text-underline-offset: 3px; }
+  .product-card:focus-visible { outline-color: var(--color-wax-seal); outline-offset: 2px; }
 
   img {
     width: 100%;
@@ -37,8 +42,5 @@ const { product } = Astro.props;
     background-color: #e2d2aa;
   }
 
-  .product-note { padding: 6px 4px; }
-  h3 { margin: 6px 0 0; font-size: 1.13rem; }
-  p { margin: 6px 0 0; line-height: 1.7; white-space: pre-wrap; }
-  h3, p { overflow-wrap: anywhere; }
+  h3 { margin: 8px 0 2px; font-size: clamp(1rem, 3.5vw, 1.13rem); overflow-wrap: anywhere; }
 </style>

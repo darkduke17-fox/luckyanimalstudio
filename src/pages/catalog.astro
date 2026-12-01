@@ -55,7 +55,7 @@ const selected = catalog?.categories.find((category) => category.slug === Astro.
                 <h2>{category.name}</h2>
                 <div class="products">
                   {catalog.products.filter((product) => product.category_id === category.id).map((product) => (
-                    <ProductCard product={product} />
+                    <ProductCard product={product} categorySlug={category.slug} />
                   ))}
                 </div>
               </section>
@@ -149,7 +149,7 @@ const selected = catalog?.categories.find((category) => category.slug === Astro.
   .bookmark:focus-visible, .collection:focus-visible { outline: 3px solid #632116; outline-offset: 3px; }
   .collections { min-width: 0; margin-top: 18px; }
   .collection[hidden] { display: none; }
-  .products { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); }
+  .products { display: grid; min-width: 0; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .catalog-empty { max-width: 36ch; line-height: 1.8; }
 
   @media (min-width: 768px) {
@@ -159,6 +159,7 @@ const selected = catalog?.categories.find((category) => category.slug === Astro.
     .bookmark { border-radius: 0 8px 8px 0; padding-inline-start: 16px; }
     .bookmark[aria-selected="true"] { margin-inline-end: -8px; }
     .collections { grid-column: 1; grid-row: 1; margin-top: 0; }
+    .products { gap: 16px; }
   }
 
   @media (prefers-reduced-motion: reduce) {

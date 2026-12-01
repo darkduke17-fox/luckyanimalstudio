@@ -1,0 +1,190 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { mediaUrl } from '../../lib/catalog/media-store.ts';
+import type { CatalogRepository } from '../../lib/catalog/repository.ts';
+import { workerCatalog } from '../../lib/catalog/worker.ts';
+
+interface Props extends Record<string, never> {}
+
+let catalog: Awaited<ReturnType<CatalogRepository['listPublicCatalog']>> | undefined;
+try {
+  catalog = await workerCatalog().listPublicCatalog();
+} catch (error) {
+  console.error('Public catalog could not be loaded:', error);
+}
+
+const product = catalog?.products.find((entry) => entry.id === Astro.params.id);
+const requestedSlug = Astro.url.searchParams.get('cat');
+const category = catalog?.categories.find(({ slug }) => slug === requestedSlug)
+  ?? catalog?.categories.find(({ id }) => id === product?.category_id);
+const backHref = category ? '/catalog?cat=' + encodeURIComponent(category.slug) : '/catalog';
+const image = product && mediaUrl(product.image_key);
+const heading = product?.title ?? (catalog ? '找不到此商品' : '暫時無法載入商品');
+
+if (!product) {
+  Astro.response.status = catalog ? 404 : 503;
+  Astro.response.headers.set('Cache-Control', 'no-store');
+}
+---
+
+<Layout
+  title={heading + '｜吉祥物工作室'}
+  description={product?.description.trim() || '吉祥物工作室的商品手札。'}
+  image={image}
+  hideSiteHeader
+>
+  <div class="catalog catalog-detail">
+    <a class="back-link" href={backHref}>回到目錄</a>
+    {product ? (
+      <article class="parchment-panel detail-sheet">
+        <button type="button" class="detail-image-trigger" aria-label="放大檢視商品圖片" aria-haspopup="dialog">
+          <img src={image} alt={product.title} />
+          <svg class="zoom-icon" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+            <circle cx="10.5" cy="10.5" r="5.5" />
+            <path d="m15 15 4 4m-11-8.5h5m-2.5-2.5v5" />
+          </svg>
+        </button>
+        <h1>{heading}</h1>
+        {product.description.trim() && <div class="detail-description">{product.description}</div>}
+        <slot name="actions" />
+      </article>
+      <dialog class="image-lightbox" aria-labelledby="lightbox-title" data-image-lightbox>
+        <div class="lightbox-frame">
+          <h2 id="lightbox-title" class="sr-only">{product.title}放大圖片</h2>
+          <button type="button" class="lightbox-close" aria-label="關閉放大圖片" autofocus>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="m6 6 12 12M18 6 6 18" />
+            </svg>
+          </button>
+          <img src={image} alt={product.title} />
+        </div>
+      </dialog>
+    ) : (
+      <section class="parchment-panel detail-sheet">
+        <h1>{heading}</h1>
+        <p>{catalog ? '請回到目錄查看其他商品。' : '請稍後再試。'}</p>
+      </section>
+    )}
+  </div>
+</Layout>
+
+<script>
+  const trigger = document.querySelector('.detail-image-trigger');
+  const dialog = document.querySelector('[data-image-lightbox]');
+
+  if (trigger instanceof HTMLButtonElement && dialog instanceof HTMLDialogElement) {
+    trigger.addEventListener('click', () => {
+      // Set the return point even in browsers that do not focus buttons on click.
+      trigger.focus({ preventScroll: true });
+      dialog.showModal();
+    });
+    dialog.querySelector('.lightbox-close')?.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+  }
+</script>
+
+<style>
+  .catalog-detail { width: min(100%, 720px); margin-inline: auto; }
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    margin-bottom: 10px;
+    color: #f4e2bb;
+    text-underline-offset: 4px;
+  }
+  .detail-sheet { min-width: 0; padding: clamp(16px, 4vw, 36px); }
+  h1 {
+    margin: 0;
+    color: var(--color-wax-seal);
+    font-size: clamp(1.5rem, 5vw, 2.5rem);
+    overflow-wrap: anywhere;
+  }
+  .detail-description {
+    margin-top: 12px;
+    line-height: 1.8;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .detail-image-trigger {
+    position: relative;
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin-bottom: clamp(16px, 4vw, 28px);
+    padding: 0;
+    border: 1px solid #9b7952;
+    border-radius: 3px;
+    background: #e2d2aa;
+    cursor: zoom-in;
+  }
+  .detail-image-trigger img {
+    width: 100%;
+    max-height: 65dvh;
+    object-fit: contain;
+  }
+  .zoom-icon {
+    position: absolute;
+    inset: auto 8px 8px auto;
+    padding: 6px;
+    color: #f9f0da;
+    background: #3d2b1f;
+    border: 1px solid #9b7952;
+    border-radius: 50%;
+  }
+  .detail-image-trigger:focus-visible {
+    outline: 3px solid var(--color-wax-seal);
+    outline-offset: 3px;
+  }
+  .image-lightbox {
+    max-width: none;
+    max-height: none;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: #241913;
+    color: #f9f0da;
+  }
+  .image-lightbox::backdrop { background: #17100ee8; }
+  .lightbox-frame { position: relative; min-width: 44px; min-height: 44px; }
+  .lightbox-frame img {
+    width: 100vw;
+    max-width: min(92vw, 960px);
+    max-height: 82dvh;
+    object-fit: contain;
+  }
+  .lightbox-close {
+    position: absolute;
+    inset: 0 0 auto auto;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid #9b7952;
+    border-radius: 4px;
+    color: inherit;
+    background: #3d2b1f;
+    cursor: pointer;
+  }
+  .lightbox-close:hover { background: #583c2a; }
+  .lightbox-close:focus-visible { outline: 3px solid var(--color-metal-light); outline-offset: -5px; }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  :global(body:has(dialog.image-lightbox[open])) { overflow: hidden; }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(html:has(.catalog-detail)) { scroll-behavior: auto; }
+  }
+</style>
